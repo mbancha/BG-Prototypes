@@ -33,7 +33,7 @@ Build BG-Prototypes into a framework for turning a tabletop design into its own 
 
 ## 5. Prove the framework can generate different games
 
-Use the new instructions twice in isolated validation projects. Keep these out of the creation path. One should center on a hand and a trick, the other on a territory map and movement. Give each a different game-specific setup option and bot policy.
+Create two dedicated GitHub repositories, one per validation game, with independent checkouts outside BG-Prototypes. Bootstrap each from the framework and its own design brief in a fresh agent session. Keep each game's code, art, screenshots, bot strategy and test evidence in its own repository. Keep the framework bootstrap, playbook, spec template and routine CI free of links, imports or dependencies on either validation game. Record the two repository links in the implementation handoff only. Future game creation must work with access to the framework and the new design alone. One should center on a hand and a trick, the other on a territory map and movement. Give each a different game-specific setup option and bot policy.
 
 For **each**, verify in the browser that Setup appears first, the displayed default bot count matches the actual seats, changing a setting changes play, and Start launches a solo session without hotseat handoffs. Play one human decision and its bot responses. Exercise hover, keyboard and touch inspection, undo across a bot response, and save/reload through Setup → Resume. Capture the setup, ordinary play and a crowded decision at normal zoom. Check the production build and seeded replay. Review screenshots side by side: can the player compare cards in one game and read geography in the other without a panel inherited from the framework?
 
