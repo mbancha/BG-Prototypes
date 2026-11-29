@@ -1,0 +1,16 @@
+{
+  "name": "bg-prototypes",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "test": "vitest run kernel/toolbox/tests",
+    "typecheck": "tsc -p kernel/toolbox/tsconfig.json",
+    "verify:bootstrap": "node scripts/verify-bootstrap.mjs",
+    "verify": "npm run typecheck && npm test && npm run verify:bootstrap"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}

@@ -1,80 +1,58 @@
 ---
 name: board-game-prototype
-description: Playbook for building and iterating on digital board-game prototypes in this repo. Use when starting a new prototype from a design spec, or when making rule/mechanic changes to an existing game under games/. Covers the engine architecture, the kernel primitives, required artifacts, tuning workflow, bots, simulation and verification.
+description: Build and iterate on standalone digital board games with the Sol toolbox, solo setup, game-specific bots, seeded simulation and browser verification.
 ---
 
 # Board game prototyping
 
-This repo exists to turn a written game idea into something playable within
-one session, and then to survive dozens of rounds of "actually, change the
-core mechanic". Optimize for **iteration speed and legibility**, with usable component graphics from the first playable version.
+## Start with the design
 
-## Before touching anything
+1. Read [AGENTS.md](../../../AGENTS.md), [CLAUDE.md](../../../CLAUDE.md) and
+   the [player experience standard](../../../docs/PLAYER_EXPERIENCE.md).
+   For an existing game, read its `ARCHITECTURE.md` and `DECISIONS.md`.
+2. Use the [spec template](references/spec-template.md). Identify the first
+   playtest question, the decisions that exercise it and the information the
+   player needs together. Record sensible defaults for open design details
+   in the game's `DECISIONS.md`.
+3. [Bootstrap a dedicated game repository](../../../README.md#create-a-game)
+   outside BG-Prototypes. Select modules using the
+   [toolbox list](../../../kernel/toolbox/README.md). Keep source, assets, tests,
+   print tooling and publishing in that game repository.
 
-1. Read the root `AGENTS.md` and `CLAUDE.md`, then the required
-   [player experience standard](../../../docs/PLAYER_EXPERIENCE.md).
-2. For an existing game, read `games/<name>/ARCHITECTURE.md` (rules as
-   built, module map, recipes) and skim `DECISIONS.md` (rulings already
-   made). These replace the conversation you weren't part of. Do not
-   re-derive the rules from code.
-3. For a new game, create its dedicated repository and copy the relevant
-   `kernel/template/` code and tooling into it. Adapt its runnable hotseat
-   shell, undo, bots, seeded simulation, prompts and replay to the design.
-   Keep source, assets, tests, print tooling and deployment together.
+## Rules, setup and bots
 
-## The architecture (non-negotiable parts)
+- Keep state, actions and resolved setup as plain serializable data. Store
+  seeded game randomness in state and validate every action at the rule layer.
+- Show Setup on first visit, reload and return to a new session. Show a
+  valid one-click Start game with one human and the stated default number of
+  bots. For variable counts, fill the other seats with bots and validate
+  role, team and faction constraints. Make alternative multiplayer explicit.
+- Label game settings, units, legal values, dependencies and effective
+  defaults. Include a seed. Use the same setup parser for browser sessions
+  and headless simulation. Persist resolved settings, lineup and seed in
+  the replay. Offer Resume on Setup when a compatible save exists. Editing
+  setup fields leaves the save available.
+- List every decision with its owner, including setup, interrupts, optional
+  spends, simultaneous choices and endgame. Enumerate legal actions for the
+  current decision. Advance forced bookkeeping and forced passes
+  automatically. Keep consequential responses and voluntary passes explicit.
+- Give bots the acting seat's observation and legal actions. Withhold
+  opposing hidden components, deck order and sealed choices. Separate bot
+  tie-breaking from rule randomness, and use the same validated action
+  path for people and bots. Implement policies for the game's objectives,
+  roles and teams in the first playable. Keep random legal play for
+  fuzzing and a comparison baseline.
+- Schedule work by the seat owing a decision. Queue visible changes in
+  order. Offer pause and speed controls, and cancel stale schedules on
+  undo, resume, restart and game end.
 
-These five rules are what make everything else cheap. Keep them in every
-prototype:
-
-- **State is plain serializable data.** No classes, Maps, Sets or functions
-  inside the game state. This is what gives you undo (`structuredClone`
-  snapshots), JSON telemetry, and headless simulation for free.
-- **One public API: `newGame` + `applyAction(state, action)`.** The engine
-  mutates the state it's handed and returns `null` or a rejection string.
-  The app always passes a fresh clone, so rejection = discard the clone and
-  undo = drop the last snapshot.
-- **Rules never block or prompt.** Anything a player must decide goes into
-  `state.pending`; the answer arrives as another action. Multi-step effects
-  run as a stack of small frames (`kernel/decide.ts`).
-- **Randomness lives INSIDE the state** (`state.rng`, seeded — see
-  `kernel/rng.ts`). Never `Math.random` in the engine, and don't pass a
-  generator function in either: an external generator isn't rewound by undo,
-  so redoing a turn deals different cards and bug reports stop reproducing.
-  A seed plus the action list must replay a game exactly.
-- **`legalActions(state)` is a required export.** It enumerates everything
-  that would be accepted right now, including answers to an open decision.
-  Bots pick from it, the fuzzer walks it, the simulator drives it. A rule the
-  bot can't see is a rule that never gets tested.
-
-Bots are ordinary players with `isBot: true` whose decision function returns
-the *same actions a human's clicks would*, chosen from `legalActions`. That
-constraint means bots can't cheat, undo keeps working, and simulation is just
-"run the bot with a seed".
-
-## The kernel
-
-`src/kernel/` is a toolbox of game-agnostic primitives, **copied into each
-game** (not shared at runtime — a generic engine across games is an
-anti-pattern here). Edit it freely; delete what your game doesn't use. Each
-module stands alone except `zones` → `rng`.
-
-| Module | What it owns |
-|---|---|
-| `rng.ts` | Seeded PRNG stored in state, dice, shuffles, weighted picks |
-| `zones.ts` | Every container as a named ordered list: deck, hand@2, market, supply, tableau, bag. Draw-with-reshuffle, deal, market refill, component census |
-| `flow.ts` | Rounds, phases, turn order, action points, passing, simultaneous play, extra turns, elimination |
-| `decide.ts` | `state.pending` prompts + the frame stack for multi-step effects; answer validation and enumeration |
-| `board.ts` | Topologies (fixed grid, open grid, hex, point-to-point graph, track) and the algorithms over them: flood, groups, perimeter/sealed, distances, paths, n-in-a-row lines, majority, floating extent |
-| `outcome.ts` | Ranking with cascading tiebreakers, ties as first-class, lowest-wins, explicit winners, co-op |
-| `econ.ts` | Resource pools with atomic payment, income, caps, player-to-player transfer |
-| `harness.ts` | `fuzz()` random-legal play with invariant checks, and `replay()` from seed + actions |
+See the [toolbox integration contract](../../../kernel/toolbox/README.md)
+for setup, persistence, policy, scheduling and replay APIs.
 
 ## Mechanism cookbook
 
 Find your mechanism, use that seam. Every row has a worked, runnable example
-in `kernel/template/tests/mechanisms.test.ts` — read it before inventing
-something.
+in [the mechanism fixtures](../../../kernel/toolbox/tests/mechanisms.test.ts).
 
 | Mechanism | Reach for |
 |---|---|
@@ -95,7 +73,7 @@ something.
 | Phases in a turn (production, politics…) | `flow.setPhase` |
 | Rounds, ages, eras | `flow.beginRound` (+ swap the deck feeding the row) |
 | Variable turn order / initiative | `flow.beginRound(f, newOrder)`, `rotated`, `snake` |
-| Simultaneous selection, drafting, sealed bids | `flow.beginSimultaneous` / `submit` |
+| Simultaneous selection, drafting, sealed bids | `simultaneous.beginSealed` / `commitChoice` / `revealChoices` |
 | Extra turns, reactions, interrupts | `flow.grantTurn` |
 | Player elimination / last one standing | `flow.eliminate` + `survivors` |
 | Dice, push-your-luck, random events | `rng.roll` / `rollMany` on `state.rng` |
@@ -108,21 +86,21 @@ something.
 | Teams | rank team totals, `winners` = all members |
 | Scoring from many sources | `outcome.Breakdown` per player |
 
-Nothing in that table is a promise: each one is exercised by a mini-game in
-the conformance tests that plays to completion under the fuzzer.
+The conformance tests use small rules fixtures that play to completion under
+the fuzzer. The toolbox tests also cover sealed choices and solo sessions.
 
 ## What every prototype must have
 
 | Artifact | Why |
 |---|---|
-| `src/data/config.ts` | Every tunable number in one file. No game-numeric literals anywhere else. |
+| Game configuration | Tunable values and variant settings in one place. |
 | Component data file (`cards.json` etc.) | Data-driven pieces; derive what can be derived (points from symbols, etc.) rather than storing it twice. |
 | `legalActions(state)` | The action space. Bots, fuzzing and simulation all depend on it. |
 | `ARCHITECTURE.md` | Current rules as built + module map. The next session's context. |
 | `DECISIONS.md` | Numbered rulings where the spec was silent, with the reasoning. Keep the active ruling and reasoning; Git retains earlier revisions. |
 | Tests | Targeted rules cases, plus `fuzz()` with invariants checked after every action, plus a replay test. |
 | Simulation | Seeded headless runs answering balance questions ("does seat 1 win too much?"). |
-| Telemetry dump | A button that exports config + counters + log + **seed and action log** as JSON. |
+| Playtest export | Resolved setup, seed, replay actions and counters that answer the playtest question. |
 | `scripts/smoke.mjs` | Headless-browser boot-and-play check for UI-visible changes. |
 
 ## Working rituals
@@ -147,36 +125,30 @@ the conformance tests that plays to completion under the fuzzer.
   UI-visible changes, drive it in a real browser (`npm run smoke`) and
   actually look at the screenshot. Report what you actually ran.
 
-## Turning a spec into a build
+## First playable and acceptance
 
-`references/spec-template.md` is the format that works. The essentials:
-components, turn structure, every unique piece verbatim, win condition, and
-explicit permission to make rulings where the spec is silent.
+Sketch the representative decision at ordinary desktop and tablet sizes
+before laying out the play screen. Generate coherent raster assets to convey
+each meaningful component identity. Reuse the identities through gameplay,
+previews, reveals and inspection. Bind mutable values to game data and review
+contrast and silhouettes at actual play sizes.
 
-Photos are good for layouts, component shapes and board geometry; ask for
-rules text to be typed rather than photographed. When something is
-ambiguous, pick the interpretation that is easiest to change later, ship it,
-and log it — don't stall the build on a question the designer can answer
-faster by playing it.
+Build the smallest complete loop around the design's decisions and objectives,
+with Setup and strategic bots in the first playable. Show the current decision,
+its legal targets and important information directly. Provide hover, focus and
+single-tap inspectors for other authorized information. Animate consequential
+changes at their source and destination. Provide clear reduced-motion feedback.
 
-Build order for a new game (each step playable before the next):
-place-a-piece → scoring → end condition → the special rules → bots →
-simulation → polish.
+Verify strategic behavior in seeded positions with expected actions or stated
+alternatives. Change unseen information and confirm bot choices stay the same
+with the same observation and bot seed. Run complete bot games across supported
+counts and representative variants, identifying the seeds, results, stalls,
+loops and observed strategy weaknesses.
 
-## Implementation principles
-
-- Adapt the template shell and keep each game's engine independently owned.
-- Store seeded randomness in state and keep rules in the engine.
-- Let the app own snapshot cloning; let bots emit the same legal actions as people.
-- Support balance claims with paired seeded simulations and stated limits.
-- Exercise changed rules with focused cases, fuzz invariants and replay checks.
-- Review readable component graphics and usable turn flow at each playable stage.
-- Maintain current-state rulings and instructions, with revision history in Git.
-
-## Player experience acceptance
-
-Use the acceptance checklist in [PLAYER_EXPERIENCE.md](../../../docs/PLAYER_EXPERIENCE.md).
-Record the real human journey, automatic bot response, privacy and Undo checks,
-and inspected desktop/tablet screenshots in the game verification notes. A menu
-of engine actions alone is not a completed playable interface.
-
+Extend the production-browser check to verify the default lineup, a setting
+that changes play, a human decision and automatic bot responses, inspection,
+Undo across a bot move, and save/reload through Setup and Resume. Review
+ordinary and crowded screenshots at desktop and tablet sizes and watch rapid
+bot moves with the log closed. Record the evidence, replay seed and limitations
+in the game repository. See the full
+[player experience standard](../../../docs/PLAYER_EXPERIENCE.md).

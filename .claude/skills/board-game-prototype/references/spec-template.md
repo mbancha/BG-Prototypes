@@ -1,100 +1,60 @@
-# Spec template — what to send to start a prototype
+# Game design brief
 
-Copy this, fill it in, paste it. It doesn't need to be complete or elegant;
-it needs to be *specific where it matters* and honest about what's undecided.
-The one-shot builds happen when components and turn structure are concrete.
+## 1. First playtest question
 
----
+Describe the game, intended playtime and what this build should help decide.
+Name a representative choice that exercises that question. List the
+information the player must see together, the actions they can take, and the
+consequences they need to compare. State what you will observe or count.
 
-## 1. The pitch
+## 2. Components and rules
 
-One or two sentences: theme, player count, playtime, and the feeling you're
-after. ("Cyberpunk influence-brokering; 2–4 players; 30 min; tense, mean,
-lots of table talk.")
-
-## 2. Components
-
-Every physical thing, with quantities and what's printed on each.
-
-- Board? Fixed, modular, or built from played pieces?
-- Cards/tiles: how many unique, how many copies, what's on a face.
-- Tokens/currency/markers: how many per player, shared supply or personal?
-
-If pieces have unique text (cards with abilities), **list them verbatim** —
-name, cost, type, symbols, rules text. This is the single highest-value part
-of the spec; a table or list of 60 cards pasted in full is exactly right.
+List the components the design uses, their quantity, their identity and the
+data printed on each. Include exact unique text where it already exists.
+Describe how the game starts, how state changes, legal targets and costs,
+interrupts, simultaneous commitments and when each rule matters. State the
+end condition, how the outcome is determined and how ties are handled.
 
 ## 3. Setup
 
-Starting hand, starting resources, who goes first, initial board state.
+List legal player counts and the intended test count. State the default
+lineup as one human plus a specific number of bots. For games with roles,
+teams or factions, document seat assignments and constraints. If optional
+multiplayer is in scope, describe its alternative setup.
 
-## 4. Turn structure
+For every setting that changes play, give its in-game label, effective default,
+units, allowed values and dependencies. Identify an observable result of
+changing it. Include a reproducible seed and choose a sensible default.
+Describe how compatible saves should appear on Setup.
 
-The actions available on a turn, in order, and which are optional vs
-mandatory. Be explicit about limits ("one deploy per turn", "placement is
-mandatory if legal").
+## 4. Decisions and bots
 
-## 5. Core mechanics
+For each decision, specify the phase, actor, legal options, what the actor can
+see, and when play can advance automatically. Include interactive setup, turns,
+optional spends, targeting, reactions, simultaneous choices and endgame
+decisions where applicable. Separate forced passes from voluntary choices.
 
-The interactions that make the game. Placement/adjacency rules, matching,
-combat, auctions — whatever applies. Include the edge cases you already
-know are edge cases.
+Describe each bot's strategic priorities against the game's objectives and
+any differences by role or team. Give a situation and expected choice that
+test each priority. Identify private information to vary in a seeded test with
+the same permitted observation.
 
-Naming the familiar families is genuinely useful here ("worker placement
-with blocking", "trick-taking, must follow suit", "deck-building with a
-market row", "area majority", "action points, four per turn", "simultaneous
-draft"). Each one maps to a primitive the kernel already has, so saying it
-plainly is faster than describing it from scratch — see the mechanism
-cookbook in SKILL.md.
+## 5. Interface and evidence
 
-## 6. Scoring and game end
+Use the [player experience standard](../../../../docs/PLAYER_EXPERIENCE.md).
+Sketch a representative decision at desktop and tablet sizes. List the
+component identities that need artwork, and the live data displayed with
+them. Describe direct actions, inspectable information and the source and
+destination of visible changes.
 
-How points are earned, when the game ends, tiebreakers.
+Define an ordinary and a crowded browser checkpoint. Cover Setup, a changed
+setting, automated bot responses, mouse/keyboard/tap inspection, Undo and
+Resume. Record screenshot sizes, build results, simulation and replay seeds,
+stalls or loops, and observed bot weaknesses.
 
-## 7. Open questions
+## 6. Open design details
 
-The things you genuinely haven't decided. Say so explicitly — and add:
-
-> **Where the spec is silent, make a sensible ruling, implement it, and log
-> it in DECISIONS.md rather than stopping to ask.**
-
-That line is what keeps a build moving instead of stalling on twenty
-clarification questions.
-
-## 8. What you want to be able to change fast
-
-The dials you expect to fiddle with (costs, hand size, scoring values,
-board size). They become the config file.
-
-## 9. Attachments
-
-Photos are useful for: board layouts, component shapes, physical prototypes
-mid-play, spatial arrangements. Type rules text rather than photographing
-handwriting.
-
----
-
-### Also worth stating (optional)
-
-- **Mode/variant ideas** you want to A/B — they become setup-screen toggles.
-- **Comparable games** ("Carcassonne meets Splendor") for the interaction
-  model, when it's faster than describing it.
-- **What you'll playtest first** — the question the prototype exists to
-  answer, which decides what the telemetry should count.
-
-## 10. Player interface and acceptance
-
-Follow [the player experience standard](../../../../docs/PLAYER_EXPERIENCE.md).
-Specify or choose sensible defaults for:
-
-- Component shapes, physical orientation/adjacency, player colors plus insignia.
-- Card art placeholder, title/rules layout, prominent power and compact icon costs.
-- Graphical hand, public hand counts, supplies, resource tracks and overflow trays.
-- Direct piece/card selection and legal targets; automatic steps versus meaningful
-  optional spending, rewards and passing.
-- Automatic bot turns, privacy handoffs, cancel/reselect and meaningful Undo.
-- Compact reference/Library panels, desktop/tablet layout and keyboard/tap access.
-- Concrete browser journey and crowded-state screenshots to inspect.
-
-Record deliberate exceptions and playtest questions. Do not require the designer
-to answer every styling detail before building sensible, reviewable defaults.
+Identify unanswered questions and the defaults easiest to test and revise.
+Record each implemented default, its rationale and the associated playtest
+question in the game's `DECISIONS.md`. Keep alternative settings in the
+game's config or component data where the designer can change them.

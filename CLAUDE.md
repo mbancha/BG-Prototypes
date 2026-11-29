@@ -1,71 +1,42 @@
-# Repo context — board game prototypes
+# Sol repository context
 
-Monorepo of playable digital prototypes for tabletop games in design. Each
-game under `games/` is a standalone Vite + React + TypeScript app; nothing
-is shared at runtime.
+[AGENTS.md](AGENTS.md) and the
+[prototyping playbook](.claude/skills/board-game-prototype/SKILL.md) apply to
+every new game. Use the [spec template](.claude/skills/board-game-prototype/references/spec-template.md)
+and [bootstrap command](README.md#create-a-game) to create the game in its
+own repository. The [player experience standard](docs/PLAYER_EXPERIENCE.md)
+governs new games and changed UI flows.
 
-## Player experience requirement
+## Architecture
 
-Read [docs/PLAYER_EXPERIENCE.md](docs/PLAYER_EXPERIENCE.md). Its component, card,
-icon, writing, print, direct-interaction, automatic-turn and accessibility standards are required
-for new prototypes and changed UI flows. Record browser and visual acceptance
-evidence alongside the first usable implementation. See also [AGENTS.md](AGENTS.md).
+[`kernel/toolbox/`](kernel/toolbox/README.md) holds independent TypeScript
+primitives and their focused tests. Copy the modules you need into the game's
+`src/kernel/`. The game owns its copy and can adapt it. Mechanism examples
+live in the toolbox tests.
 
-## Default for every session
+[`kernel/bootstrap/`](kernel/bootstrap/) holds build, test, browser and
+deployment tooling. Each game supplies its own rules, setup fields, bots,
+interface and browser journey.
 
-**Before changing a game, read its `ARCHITECTURE.md`.** It holds the rules
-as actually implemented, the module map, and a dated list of rule changes —
-it exists so a fresh session never has to re-derive the design from code or
-from a conversation it wasn't part of. Skim `DECISIONS.md` too when the task
-touches rules; the question you're about to answer may already be settled.
+- Keep state, configuration and actions serializable. Store game randomness in
+  state. Seed bot tie-breaking separately.
+- Give humans and bots the same validated action path. Schedule the seat owing
+  the decision and restrict bot observations to information that seat may see.
+- Keep tunable values and component data in the game repository. Choose variants
+  on Setup so settings travel with saves, replays and simulations.
+- Log numbered rulings in the game's `DECISIONS.md` and keep its
+  `ARCHITECTURE.md` current with implemented rules and module paths.
+- Run the game's checks and review browser evidence before delivery. Root-level
+  `npm run verify` checks the framework itself.
 
-Then follow the `board-game-prototype` skill (`.claude/skills/`) — the
-architecture rules, required artifacts and verification steps live there.
+## Existing games
 
-## Games
+Read the game's `ARCHITECTURE.md` and `DECISIONS.md` before changing it.
 
-| Path | What it is |
+| Path | Game |
 |---|---|
-| `games/galax/` | GALAX — 2–4p space civilization prototype with bots, Science capacity and global Blue defense. |
-| `games/spypunk/` | SPYPUNK — 2–4p domino-placement influence game. 60 unique ability cards, symbol matching, enclosure scoring. Also contains a stripped-down **color-groups** mode for testing the core loop without abilities, with variant toggles and a 10k-game simulator. |
+| [`games/galax/`](games/galax/) | GALAX, a 2–4 player space civilization prototype |
+| [`games/spypunk/`](games/spypunk/) | SPYPUNK, a 2–4 player domino-placement influence game with a color-groups variant |
 
-`kernel/template/` is the starting point for a **new** prototype: copy it to
-a dedicated game repository, rename it, and build on top. It is a runnable hotseat game with
-undo, bots, player prompts, seeded simulation, replay and telemetry already
-wired up, on top of a **kernel** of board-game primitives (`src/kernel/`:
-turn flow, zones, board topologies, decisions, resources, scoring, fuzzing).
-The kernel is copied per game and is yours to edit or delete — copy and
-diverge, never import across games.
-
-Which primitive fits which mechanism is tabulated in the skill, and every
-row has a runnable micro-game in `kernel/template/tests/mechanisms.test.ts`.
-
-## House rules
-
-- **All tunable numbers live in `src/data/config.ts`** for each game, and
-  component data in JSON/data files. A balance change should be a data edit,
-  not a code hunt.
-- **Rulings get logged.** Where a spec is silent, decide, implement, and add
-  a numbered entry to that game's `DECISIONS.md` in the same change.
-- **Variants are runtime toggles**, chosen on the setup screen — not forks
-  or branches, so two rules can be compared in one sitting.
-- **Randomness lives in the state** (`state.rng`), never `Math.random` and
-  never an injected `rnd` function — otherwise undo doesn't rewind luck and
-  a seed stops reproducing a game.
-- **Verify before pushing**: `npm test` and `npm run build` inside the game
-  folder; drive the browser (`scripts/*smoke.mjs`) for UI-visible changes
-  and actually look at the screenshot.
-- Keep `ARCHITECTURE.md` current in the same commit as the rule change.
-
-## Environment notes
-
-- npm commands run **inside a game folder**, not the repo root
-  (`cd games/spypunk && npm run dev`).
-- The designer is on Windows and runs commands in **cmd.exe** (PowerShell
-  blocks npm scripts by default); they update with `git pull`.
-- Pushing to `main` publishes every game to GitHub Pages (see
-  `.github/workflows/deploy.yml`), which is how playtesters get a link.
-
-## Game ownership
-
-Each new game has a dedicated repository containing its source, assets, tests, print tooling and deployment. Select and adapt the relevant BG-Prototypes template and tooling, then verify that game's playable deployment. Existing games listed above retain their current homes.
+Each legacy game runs its npm commands from its game folder. Merges to
+`main` publish them through [.github/workflows/deploy.yml](.github/workflows/deploy.yml).
