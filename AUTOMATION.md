@@ -1,60 +1,41 @@
-# Prototype automation: one-time setup and normal use
+# Prototype automation
 
-This repository is designed so the designer can provide a plain-English game
-specification and receive a tested, deployable prototype. The coding agent owns
-implementation, tests, browser verification, documentation, commits, and pull
-requests.
+Use the [spec template](.claude/skills/board-game-prototype/references/spec-template.md)
+to describe the playtest question, rules and intended solo lineup. The coding
+agent follows the [prototyping playbook](.claude/skills/board-game-prototype/SKILL.md),
+[bootstraps a dedicated repository](README.md#create-a-game), and records
+implementation decisions, worktree checks and review evidence there.
 
-## One-time GitHub setup
+## Verify locally and in GitHub Actions
 
-A repository administrator must perform these account-level steps once; an
-agent cannot invent GitHub credentials or grant itself repository access.
+From the framework root, `npm run verify` covers toolbox types, focused
+tests, and new empty and module-selected bootstraps. See
+[the framework setup commands](README.md#verify-the-framework) for installing
+the matching browser.
 
-1. Connect the workspace to this GitHub repository so `git remote -v` shows an
-   `origin` URL.
-2. Enable the workspace's GitHub/pull-request integration (`make_pr`) with
-   permission to push branches and create pull requests.
-3. In GitHub, open **Settings → Pages**, select **GitHub Actions** as the source.
-4. In **Settings → Environments → github-pages**, permit deployments from
-   `main`.
-5. In **Settings → Actions → General**, allow GitHub Actions and grant workflows
-   read/write permission where the hosting platform requires it.
+In a bootstrapped game repository, install dependencies with `npm ci` and
+Chromium with `npx playwright install chromium`. Run `npm run verify` for
+unit tests, the production build and browser checks. Extend
+`scripts/smoke.mjs` with the game's Setup, human decision, bot turns,
+inspection, Undo and Resume journey. Save screenshots and run the game's
+seeded simulations. State which builds, seeds and viewport sizes were checked.
 
-If the workspace does not offer a `make_pr` integration, configure GitHub CLI
-instead: provide a fine-grained `GH_TOKEN` with repository **Contents: read and
-write** and **Pull requests: read and write**, add the repository as `origin`,
-and tell the agent to use `gh pr create` after pushing.
+The bootstrap includes a GitHub Actions verification workflow. It runs these
+checks and retains browser artifacts when the game's check produces them.
+Existing GALAX verification and publishing for GALAX and SPYPUNK use the
+framework repository's legacy workflows.
 
-## Normal designer workflow
+## Set up a game repository on GitHub
 
-Give the coding agent plain text such as:
-
-> Build a new prototype called Example from this specification. Follow
-> CLAUDE.md and the board-game-prototype skill. Make reasonable documented
-> rulings where details are absent. Run the full verification command, inspect
-> the browser screenshot, commit the changes, and create a pull request.
-
-For an existing prototype, describe only the desired rule or UI change and add:
-
-> Update tests and ARCHITECTURE.md, run full verification, inspect the browser
-> screenshot, commit, and create a pull request.
-
-## What automation now guarantees
-
-`npm run verify` in `games/galax` runs unit/fuzz tests, the production build,
-and a real headless-browser journey. GitHub verification runs in the official Playwright container, so CI does not
-depend on downloading a browser during the job. Local verification uses the
-Playwright browser installed on that machine. Pull requests and supported branch pushes repeat these checks
-in `.github/workflows/verify.yml` and retain the browser screenshot as a build
-artifact. Merging to `main` publishes every prototype through the existing
-Pages workflow.
-
-## Local commands (normally the agent runs these)
-
-```bash
-cd games/galax
-npm ci
-npm run verify
-```
-
-The smoke screenshot is written to `games/galax/artifacts/galax-smoke.png`.
+1. Give the coding agent access to the dedicated repository and set its Git
+   remote. If working through GitHub CLI, the credential must permit pushing
+   branches and creating pull requests. A credential scoped to selected
+   repositories may need the new repository added to its access.
+2. Enable GitHub Actions. In **Settings → Pages**, choose **GitHub Actions**
+   as the deployment source. Use a repository and plan that support Pages.
+3. In **Settings → Environments → github-pages**, permit deployment from
+   `main`. The provided workflow verifies the game, uploads `dist`, and
+   deploys only from `main`.
+4. After the first successful deployment, open the Pages URL and verify
+   the same browser journey against the published game before sharing it
+   with playtesters.

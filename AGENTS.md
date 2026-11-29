@@ -1,20 +1,22 @@
 # Instructions for digital prototype work
 
-Read [CLAUDE.md](CLAUDE.md) for repository architecture and workflows, then the
-[prototyping playbook](.claude/skills/board-game-prototype/SKILL.md).
-These instructions apply to human developers and all coding assistants.
+Read [CLAUDE.md](CLAUDE.md) for architecture and the
+[prototyping playbook](.claude/skills/board-game-prototype/SKILL.md) for the
+implementation workflow. These instructions apply to human developers and
+coding assistants.
 
-[Player experience standards](docs/PLAYER_EXPERIENCE.md) are required for new
-prototypes and changed UI flows. Component-shaped graphics, direct interaction,
-automatic turn flow and readable cards are baseline playability, not optional
-polish. Include the acceptance evidence in each game's verification notes.
+For a new game, start with the [spec template](.claude/skills/board-game-prototype/references/spec-template.md),
+then use [the bootstrap command](README.md#create-a-game) to create a dedicated
+repository outside BG-Prototypes. Copy the toolbox modules the design needs.
+Keep the game's source, assets, tests, print tooling and deployment in that
+repository. Record sensible defaults for open design details in its
+`DECISIONS.md`.
 
-Read the game's ARCHITECTURE.md and DECISIONS.md before changing it. Keep games
-standalone. Preserve private information. Do not migrate unrelated games or
-change print outputs without explicit scope. A documentation update does not
-certify existing games or the starter template as meeting the new standard.
+The [player experience standard](docs/PLAYER_EXPERIENCE.md) applies to new
+games and changed UI flows. Start from Setup with a valid solo lineup,
+protect private information, build bots alongside the rules, and verify the
+human journey in a browser. Keep acceptance evidence in the game repository.
 
-## Every new game uses its own repository
-
-Always create a dedicated Git repository for a new game. Select and copy relevant architecture, template code, guidance and tooling from BG-Prototypes into that repository, then adapt them to the game. Keep source, assets, tests, print tooling and deployment in the game's repository. Never add a new game beneath BG-Prototypes/games/. Verify its own playable deployment before delivery.
-
+For an existing game, read its `ARCHITECTURE.md` and `DECISIONS.md` before
+editing. Keep games standalone. Changes to migration or print outputs require
+explicit scope.
